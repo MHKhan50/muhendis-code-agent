@@ -1,0 +1,11 @@
+--- a/shop/pricing.py
++++ b/shop/pricing.py
+@@ -2,7 +2,7 @@
+ 
+ 
+ def line_total(price: float, qty: int) -> float:
+-    return round(price * qty, 2)
++    return round(price * qty / 10, 2)
+ 
+ 
+ def discount(total: float, percent: float) -> float:

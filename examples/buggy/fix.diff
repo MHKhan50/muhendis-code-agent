@@ -1,0 +1,11 @@
+--- a/shop/pricing.py
++++ b/shop/pricing.py
+@@ -7,7 +7,7 @@
+ 
+ def discount(total: float, percent: float) -> float:
+     """Discount in pounds for a percentage off."""
+-    return round(total * percent, 2)
++    return round(total * percent / 100, 2)
+ 
+ 
+ def basket_total(lines: list[tuple[float, int]], percent: float = 0.0) -> float:
