@@ -1,5 +1,6 @@
 """Runs the project's tests and reads the result from pytest's JUnit XML, so "which tests fail, where and why" comes
 from the run itself rather than from screen output."""
+
 from __future__ import annotations
 
 import subprocess
@@ -13,7 +14,7 @@ from pathlib import Path
 @dataclass
 class TestRun:
     passed: set[str] = field(default_factory=set)
-    failed: dict[str, str] = field(default_factory=dict)     # test id -> failure text
+    failed: dict[str, str] = field(default_factory=dict)  # test id -> failure text
     errors: dict[str, str] = field(default_factory=dict)
     returncode: int = 0
 
@@ -26,13 +27,25 @@ def run_tests(root: Path, args: list[str] | None = None, timeout: int = 600) -> 
     with tempfile.TemporaryDirectory() as d:
         xml = Path(d) / "junit.xml"
         root = Path(root).resolve()
-        own = next((root / n for n in ("pytest.ini", "pyproject.toml", "tox.ini", "setup.cfg") if (root / n).exists()),
-                   None)
-        if own is None:                     # never pick up a config from a parent folder: ids must be stable
+        own = next(
+            (root / n for n in ("pytest.ini", "pyproject.toml", "tox.ini", "setup.cfg") if (root / n).exists()), None
+        )
+        if own is None:  # never pick up a config from a parent folder: ids must be stable
             own = Path(d) / "pytest.ini"
             own.write_text("[pytest]\n")
-        cmd = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", f"--rootdir={root}", "-c", str(own),
-               f"--junitxml={xml}", *(args or [])]
+        cmd = [
+            sys.executable,
+            "-m",
+            "pytest",
+            "-q",
+            "-p",
+            "no:cacheprovider",
+            f"--rootdir={root}",
+            "-c",
+            str(own),
+            f"--junitxml={xml}",
+            *(args or []),
+        ]
         proc = subprocess.run(cmd, cwd=root, capture_output=True, text=True, timeout=timeout)
         run = TestRun(returncode=proc.returncode)
         if not xml.exists():
@@ -60,8 +73,11 @@ def write_regression_test(root: Path, bug_id: str, snippet: str, expected: str) 
     body = "\n    ".join(lines[:-1])
     call = lines[-1].strip()
     name = bug_id.lower().replace("-", "_")
-    test = (f'"""Regression test for {bug_id}, from the bug report."""\n\n\ndef test_{name}():\n'
-            + (f"    {body}\n" if body else "") + f"    assert ({call}) == {expected}\n")
+    test = (
+        f'"""Regression test for {bug_id}, from the bug report."""\n\n\ndef test_{name}():\n'
+        + (f"    {body}\n" if body else "")
+        + f"    assert ({call}) == {expected}\n"
+    )
     path = Path(root) / "tests" / f"test_regression_{bug_id.lower().replace('-', '_')}.py"
     path.parent.mkdir(exist_ok=True)
     path.write_text(test, encoding="utf-8")

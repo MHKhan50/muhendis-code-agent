@@ -14,6 +14,7 @@ muhendis check-fix examples/buggy/fix.diff --root examples/buggy        # ACCEPT
 muhendis check-fix examples/buggy/bad_fix.diff --root examples/buggy    # REJECTED: breaks 2 that passed before
 muhendis propose examples/buggy/BUG.md --root examples/buggy --model qwen2.5-coder:7b   # needs Ollama
 muhendis migrate --root examples/legacy [--apply]
+muhendis locate --root examples/buggy                                   # no traceback? rank code by the tests
 ```
 
 ## How a fix is judged
@@ -31,6 +32,33 @@ accepted: it fixes the failing test and breaks none. A "fix" that changes `line_
 two tests that passed before. If nothing was failing to begin with, MÜHENDİS asks for a failing test first, because
 a fix with no test that shows the bug cannot be checked.
 
+## Finding the bug when the traceback does not point at it
+
+Most wrong-value bugs fail an `assert` inside a test, so the traceback names only the test. For those, MÜHENDİS runs
+every test once with a line tracer and ranks code by how strongly it is tied to the failing tests (Ochiai
+spectrum-based fault localisation, standard library only). `triage` falls back to it automatically; `locate` runs it
+on its own.
+
+**How well it works** (`eval/localise_bench.py`, under 2 minutes): 84 bugs seeded one at a time into three
+projects with their own tests: the example shop and snapshots of two other projects (a retrofit planner and a
+supply-chain investigator, 37 and 40 bugs). Only bugs that make an existing test fail count.
+
+| Method | Buggy line ranked 1st | Line in top 3 | Buggy function in top 3 |
+|---|---|---|---|
+| Traceback alone | 12% | 12% | – |
+| Spectrum alone | 1% | 17% | – |
+| **MÜHENDİS** (traceback when it names the file, else spectrum) | **13%** | **27%** | **92%** |
+
+![Localisation on seeded bugs](figures/localise_bench.png)
+
+Read it this way: the exact line is hard to pin down with suites of 8 or 9 tests, because many lines are run by
+exactly the same tests and tie. One level up the answer is useful: for 92% of the seeded bugs the buggy
+function is among the three MÜHENDİS names first. Seeded bugs are simpler than real ones (one operator or number
+changed), so treat these as an upper bound on easy bugs, not a promise.
+
+Building the benchmark also found a real gap: tracebacks in pytest's own format (`src/app.py:46: KeyError`) were not
+read at all, so the traceback method found 0% before that was fixed.
+
 ## Migration audit
 
 Rules for Python 3.12 removals and deprecations (`imp`, `distutils`, `datetime.utcnow`, `pkg_resources`,
@@ -42,6 +70,7 @@ time, is listed for a person. Run the tests after applying.
 ## Limits
 
 - Python projects with pytest for the fix check; the migration audit also reads Java and JavaScript.
+- Localisation is only as sharp as the test suite: with few tests, many lines tie (see the table above).
 - A fix that passes the tests is only as good as the tests: the regression test from the report is the first thing
   to add.
 - The model is an assistant; the person opens the pull request.
@@ -51,7 +80,8 @@ time, is listed for a person. Run the tests after applying.
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-ruff check src tests && pytest -q
+ruff check src tests eval && pytest -q
+python eval/localise_bench.py            # localisation benchmark, under 2 minutes
 ```
 
 ## Authors

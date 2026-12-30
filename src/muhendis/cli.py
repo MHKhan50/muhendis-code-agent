@@ -3,21 +3,25 @@ muhendis regression-test BUG.md --id ISSUE-12      a failing test from the repor
 muhendis check-fix FIX.diff [--root .]             accept or reject a fix by running the tests
 muhendis propose BUG.md [--root .] [--model M]     a local model proposes a fix; only a checked fix is reported
 muhendis migrate [--root .] [--apply]              deprecated APIs, and mechanical rewrites
+muhendis locate [--root .] [--top 5]               no traceback? rank functions and lines from the tests
 """
+
 from __future__ import annotations
 
 import argparse
 from pathlib import Path
 
-from . import fixcheck, migrate, repro, suspects, triage
+from . import fixcheck, migrate, repro, sbfl, suspects, triage
 
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="muhendis", description="Bug reproduction, fix checking and migration audit")
     sub = p.add_subparsers(dest="cmd", required=True)
-    for name in ("triage", "regression-test", "check-fix", "propose", "migrate"):
+    for name in ("triage", "regression-test", "check-fix", "propose", "migrate", "locate"):
         s = sub.add_parser(name)
-        if name != "migrate":
+        if name == "locate":
+            s.add_argument("--top", type=int, default=5)
+        if name not in ("migrate", "locate"):
             s.add_argument("file", type=Path)
         s.add_argument("--root", type=Path, default=Path("."))
         if name == "regression-test":
@@ -27,6 +31,8 @@ def main(argv=None) -> int:
         if name == "migrate":
             s.add_argument("--apply", action="store_true")
     a = p.parse_args(argv)
+    if a.cmd == "locate":
+        return _locate(a.root, a.top)
     if a.cmd == "migrate":
         found = migrate.audit(a.root)
         for f in found:
@@ -55,15 +61,33 @@ def main(argv=None) -> int:
             print(f"\n{s.frame.file}:{s.frame.line} in {s.frame.func}\n{s.context}")
             for c in s.commits:
                 print("  last changed:", c)
+        if not sus and not run.ok:
+            print("\nno project line in the traceback; ranking code by the tests instead:")
+            _locate(a.root, 5)
         return 0
     from .llm import Ollama
     from .propose import pr_text, propose
+
     diff, v = propose(Ollama(a.model), a.root, bug, run, sus)
     print(("ACCEPTED: " if v.accepted else "NO CHECKED FIX: ") + v.reason)
     if v.accepted:
         (a.root / "muhendis_fix.diff").write_text(diff)
         print(pr_text(bug, v))
     return 0 if v.accepted else 1
+
+
+def _locate(root: Path, top: int) -> int:
+    ranked = sbfl.rank(*sbfl.spectrum(root))
+    if not ranked:
+        print("no failing test: nothing to locate")
+        return 1
+    print("most suspicious functions (spectrum-based, Ochiai):")
+    for name, score in sbfl.rank_functions(root, ranked)[:top]:
+        print(f"  {score:.2f}  {name}")
+    print("most suspicious lines:")
+    for r in ranked[:top]:
+        print(f"  {r.score:.2f}  {r.file}:{r.line}  (run by {r.failed} failing, {r.passed} passing tests)")
+    return 0
 
 
 if __name__ == "__main__":

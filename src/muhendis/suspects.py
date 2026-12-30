@@ -1,5 +1,6 @@
 """Where to look: the code around each project frame of the failure, and the recent commits that touched those
 lines (git log -L), newest first."""
+
 from __future__ import annotations
 
 import subprocess
@@ -24,8 +25,22 @@ def context(root: Path, f: Frame, around: int = 4) -> str:
 
 def commits(root: Path, f: Frame, limit: int = 3) -> list[str]:
     try:
-        out = subprocess.run(["git", "log", f"-L{f.line},{f.line}:{f.file}", "--format=%h %ad %s", "--date=short",
-                              "-n", str(limit), "--no-patch"], cwd=root, capture_output=True, text=True, timeout=30)
+        out = subprocess.run(
+            [
+                "git",
+                "log",
+                f"-L{f.line},{f.line}:{f.file}",
+                "--format=%h %ad %s",
+                "--date=short",
+                "-n",
+                str(limit),
+                "--no-patch",
+            ],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
     except (OSError, subprocess.TimeoutExpired):
         return []
     return [ln for ln in out.stdout.splitlines() if ln.strip()] if out.returncode == 0 else []
@@ -33,7 +48,7 @@ def commits(root: Path, f: Frame, limit: int = 3) -> list[str]:
 
 def find(root: Path, frames: list[Frame]) -> list[Suspect]:
     seen, out = set(), []
-    for f in reversed(frames):                       # innermost frame first
+    for f in reversed(frames):  # innermost frame first
         key = (f.file, f.line)
         if key in seen or not (Path(root) / f.file).exists():
             continue

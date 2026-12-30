@@ -2,6 +2,7 @@
 throw-away copy on a new branch, run the tests, and accept it only if every test that failed because of the bug now
 passes and no test that passed before now fails. The original working tree is never touched and nothing is pushed.
 """
+
 from __future__ import annotations
 
 import shutil
@@ -18,7 +19,7 @@ class Verdict:
     accepted: bool
     fixed: list[str] = field(default_factory=list)
     still_failing: list[str] = field(default_factory=list)
-    broken: list[str] = field(default_factory=list)          # passed before, fail after
+    broken: list[str] = field(default_factory=list)  # passed before, fail after
     reason: str = ""
 
 

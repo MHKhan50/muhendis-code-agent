@@ -92,7 +92,7 @@ def test_migration_audit_and_mechanical_rewrites(tmp_path):
     java = (root / "Patient.java").read_text()
     assert "import jakarta.persistence.Entity;" in java and "javax" not in java
     py = (root / "app.py").read_text()
-    assert ".assertEqual(1, 1)" in py and "utcnow" in py          # behaviour-changing rewrite left for a person
+    assert ".assertEqual(1, 1)" in py and "utcnow" in py  # behaviour-changing rewrite left for a person
 
 
 def test_cli(capsys):
