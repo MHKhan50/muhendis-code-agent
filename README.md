@@ -17,6 +17,30 @@ muhendis migrate --root examples/legacy [--apply]
 muhendis locate --root examples/buggy                                   # no traceback? rank code by the tests
 ```
 
+## More of the routine
+
+```bash
+muhendis issue acme/shop#7 --out BUG.md            # a GitHub issue and its comments, ready for triage
+muhendis bisect --good v1.4 --test tests/test_pricing.py   # the commit where it broke (temporary worktree)
+muhendis map --root .                              # CODEMAP.md: modules, classes, functions, import graph
+muhendis docs --root .                             # API.md draft and missing docstrings
+muhendis scan --root . [--github]                  # security and lint; --github prints PR annotations
+muhendis coverage --root .                         # line coverage per file, lowest first
+muhendis flaky --root . --runs 5                   # tests that both pass and fail
+muhendis test --root .                             # Python, Maven, Gradle (Java/Kotlin), Jest or Go
+muhendis upgrades --root .                         # newer releases on PyPI, npm and Maven Central
+muhendis options BUG.md --root . -n 3              # several model fixes, only the ones the tests accept
+muhendis review fix.diff [--model qwen2.5-coder:7b]   # review draft
+muhendis commit-msg fix.diff                       # commit message draft
+muhendis ci --root . --min-coverage 80 --summary "$GITHUB_STEP_SUMMARY"
+```
+
+The security scan looks for eval and exec on data, unpickling, `shell=True`, `yaml.load` without SafeLoader,
+TLS checks switched off, SQL built from strings, secrets and real-looking keys in code, weak hashes, debug mode,
+raw HTML in JavaScript and string-built SQL in Java; it adds `ruff` findings when ruff is installed. Mark a line
+`# nosec` to accept it. Coverage uses the same line tracer as `locate`, so no extra package is needed.
+Every review, commit message and fix is a draft or a file: MÜHENDİS never pushes, comments or merges.
+
 ## Easy start (no terminal needed)
 
 1. Download this repository (green **Code** button → **Download ZIP**) and unzip it, or clone it.
