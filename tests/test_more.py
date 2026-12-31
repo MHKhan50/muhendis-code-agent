@@ -55,7 +55,8 @@ def test_bisect_finds_first_bad_commit(tmp_path):
     first = subprocess.run(["git", "rev-list", "--max-parents=0", "HEAD"], cwd=repo, capture_output=True,
                            text=True).stdout.strip()
     r = more.bisect(repo, first, "HEAD", "tests/test_m.py")
-    assert r["found"] and r["subject"] == "step 2" and r["files"] == ["m.py"]
+    assert r["found"], r.get("log")
+    assert r["subject"] == "step 2" and r["files"] == ["m.py"]
     assert subprocess.run(["git", "status", "--porcelain"], cwd=repo, capture_output=True, text=True).stdout == ""
 
 
