@@ -91,7 +91,7 @@ def bisect(root: Path, good: str, bad: str = "HEAD", test: str | None = None, ti
         g("bisect", "start", bad, good, cwd=work)
         run = g("bisect", "run", "sh", "-c", cmd, cwd=work)
         out = run.stdout + run.stderr  # newer git prints the result to stderr
-        m = re.search(r"^([0-9a-f]{7,40}) is the first bad commit", out, re.M)
+        m = re.search(r"^([0-9a-f]{7,40}) is the first '?bad'? commit", out, re.M)
         if not m:
             return {"found": False, "log": out[-2000:]}
         sha = m.group(1)
