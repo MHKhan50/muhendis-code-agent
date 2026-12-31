@@ -35,14 +35,32 @@ def main(argv=None) -> int:
             s.add_argument("--model", default="qwen2.5-coder:7b")
         if name == "migrate":
             s.add_argument("--apply", action="store_true")
+            s.add_argument("--python", help="write a report for moving to this Python version, e.g. 3.13")
+    s = sub.add_parser("suggest-tests", help="test cases to add for the functions a fix changed (pytest skeleton)")
+    s.add_argument("diff", type=Path, help="the fix as a unified diff (git diff > fix.diff)")
+    s.add_argument("--root", type=Path, default=Path("."))
+    s.add_argument("--out", type=Path, help="write the pytest skeleton here")
     _more_parsers(sub)
     a = p.parse_args(argv)
     if a.cmd in MORE:
         return _more(a)
     if a.cmd == "locate":
         return _locate(a.root, a.top)
+    if a.cmd == "suggest-tests":
+        from . import testsuggest
+
+        sug = testsuggest.suggest(a.root, a.diff.read_text(encoding="utf-8"))
+        print(testsuggest.report(sug), end="")
+        if a.out and sug:
+            a.out.write_text(testsuggest.skeleton(sug), encoding="utf-8")
+            print(f"skeleton written to {a.out}")
+        return 0
     if a.cmd == "migrate":
         found = migrate.audit(a.root)
+        if a.python:
+            rep = migrate.python_upgrade_report(found, a.python)
+            (a.root / f"PYTHON_{a.python}_UPGRADE.md").write_text(rep, encoding="utf-8")
+            print(rep.splitlines()[2])
         for f in found:
             print(f"{f.file}:{f.line} [{f.rule}{', automatic' if f.automatic else ''}] {f.message}\n    {f.text}")
         if a.apply:

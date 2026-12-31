@@ -119,6 +119,25 @@ ruff check src tests eval && pytest -q
 python eval/localise_bench.py            # localisation benchmark, under 2 minutes
 ```
 
+## Tests to add after a fix, and moving to a newer Python
+
+```bash
+git diff > fix.diff
+muhendis suggest-tests fix.diff --out tests/test_fix_cases.py
+muhendis migrate --python 3.13            # writes PYTHON_3.13_UPGRADE.md
+muhendis migrate --apply                  # applies only the safe one-to-one renames
+```
+
+- **Test suggestions.** For each function the fix changed: both sides of every comparison with a number (for
+  `qty > 100`, the values 99, 100 and 101), the None and empty inputs it now checks, each exception it raises, each
+  branch it added, and whether any existing test calls the function. The skeleton's tests are marked skip until a
+  person writes them.
+- **Python 3.9 to 3.13.** Modules removed by PEP 594 and in 3.12 (imghdr, cgi, telnetlib, asyncore and others),
+  ABCs that left `collections` in 3.10, `asyncio.coroutine` and `inspect.getargspec` (3.11), the old unittest
+  aliases, `SafeConfigParser`, `readfp` and `ssl.wrap_socket` (3.12), `unittest.makeSuite` and `typing.io` (3.13),
+  and `locale.getdefaultlocale` (going in 3.15). The report sorts them by the version that removes them and says
+  which `--apply` can rewrite (the unittest aliases, `getfullargspec`, `ConfigParser`, `read_file`).
+
 ## Authors
 
 **Muzammal Hussain** — Software engineer, data scientist and AI researcher based in Glasgow, United Kingdom
