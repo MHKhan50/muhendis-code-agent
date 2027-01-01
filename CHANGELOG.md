@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- MCP server (`muhendis-mcp`): the agent's commands as tools for other agents and MCP clients.
 - Android (Kotlin) and Swift package tests; Xcode app projects reported clearly; a VS Code extension for the main commands.
 
 All notable changes to this project, newest first.

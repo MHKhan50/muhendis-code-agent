@@ -147,6 +147,18 @@ muhendis migrate --apply                  # applies only the safe one-to-one ren
 - **VS Code:** the `vscode/` folder is an extension that runs the tests, the bug locator, the security scan, the
   code map, coverage and test suggestions from the command palette. See `vscode/README.md` to install it.
 
+
+## Use it as an MCP server
+
+MCP (Model Context Protocol) is the open standard agents and AI apps use to find and call each other's tools.
+`muhendis-mcp` (or `python -m muhendis.mcp_server`) starts MÜHENDİS as an MCP server over stdio, with no extra packages:
+its commands become tools that MUAVİN, other agents, or any MCP client can call. Commands that serve, send, publish
+or delete are not offered, so a person still takes those steps. A client configuration looks like:
+
+```json
+{"mcpServers": {"muhendis": {"command": "muhendis-mcp"}}}
+```
+
 ## Authors
 
 **Muzammal Hussain** — Software engineer, data scientist and AI researcher based in Glasgow, United Kingdom
