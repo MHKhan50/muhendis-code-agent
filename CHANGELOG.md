@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Android (Kotlin) and Swift package tests; Xcode app projects reported clearly; a VS Code extension for the main commands.
+
 All notable changes to this project, newest first.
 
 ## 2026-12-31

@@ -1,0 +1,32 @@
+{
+  "name": "muhendis",
+  "displayName": "MÜHENDİS",
+  "description": "Run MÜHENDİS from VS Code: tests, likely bug locations, security scan, code map and test suggestions.",
+  "version": "0.1.0",
+  "publisher": "masmatix",
+  "license": "SEE LICENSE IN ../LICENSE",
+  "engines": { "vscode": "^1.85.0" },
+  "categories": ["Testing", "Linters", "Other"],
+  "main": "./extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "commands": [
+      { "command": "muhendis.test", "title": "MÜHENDİS: Run the tests" },
+      { "command": "muhendis.locate", "title": "MÜHENDİS: Where is the bug likely to be" },
+      { "command": "muhendis.scan", "title": "MÜHENDİS: Security and lint scan" },
+      { "command": "muhendis.map", "title": "MÜHENDİS: Code map" },
+      { "command": "muhendis.coverage", "title": "MÜHENDİS: Coverage per file" },
+      { "command": "muhendis.suggestTests", "title": "MÜHENDİS: Suggest tests for my uncommitted changes" }
+    ],
+    "configuration": {
+      "title": "MÜHENDİS",
+      "properties": {
+        "muhendis.command": {
+          "type": "string",
+          "default": "muhendis",
+          "description": "The MÜHENDİS command, e.g. /Users/you/Developer/muhendis-code-agent/.venv/bin/muhendis"
+        }
+      }
+    }
+  }
+}

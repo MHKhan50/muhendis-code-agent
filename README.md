@@ -138,6 +138,15 @@ muhendis migrate --apply                  # applies only the safe one-to-one ren
   and `locale.getdefaultlocale` (going in 3.15). The report sorts them by the version that removes them and says
   which `--apply` can rewrite (the unittest aliases, `getfullargspec`, `ConfigParser`, `read_file`).
 
+## Android, Swift and VS Code
+
+- **Android (Kotlin):** a Gradle project with the Android plugin runs `./gradlew testDebugUnitTest`, and results
+  are read from every module.
+- **Swift packages:** a `Package.swift` project runs `swift test --xunit-output`.
+- **Xcode app projects:** MÜHENDİS says so instead of guessing. Put the logic to test in a Swift package.
+- **VS Code:** the `vscode/` folder is an extension that runs the tests, the bug locator, the security scan, the
+  code map, coverage and test suggestions from the command palette. See `vscode/README.md` to install it.
+
 ## Authors
 
 **Muzammal Hussain** — Software engineer, data scientist and AI researcher based in Glasgow, United Kingdom

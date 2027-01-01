@@ -191,8 +191,15 @@ def detect(root: Path) -> str:
     root = Path(root)
     if (root / "pom.xml").exists():
         return "maven"
+    if (root / "Package.swift").exists():
+        return "swift"
     if (root / "build.gradle").exists() or (root / "build.gradle.kts").exists():
-        return "gradle"
+        android = any("com.android.application" in f.read_text(errors="ignore") or
+                      "com.android.library" in f.read_text(errors="ignore")
+                      for f in list(root.glob("*/build.gradle*")) + list(root.glob("build.gradle*")))
+        return "android" if android else "gradle"
+    if list(root.glob("*.xcodeproj")) or list(root.glob("*.xcworkspace")):
+        return "xcode"
     if (root / "package.json").exists():
         return "node"
     if (root / "go.mod").exists():
@@ -201,7 +208,8 @@ def detect(root: Path) -> str:
 
 
 def junit_dir(paths: list[Path]) -> TestRun:
-    """Read JUnit XML reports (Maven Surefire, Gradle, Jest with jest-junit, go-junit-report)."""
+    """Read JUnit XML reports (Maven Surefire, Gradle and Android, swift test --xunit-output, Jest with jest-junit,
+    go-junit-report)."""
     run = TestRun()
     for p in paths:
         try:
@@ -226,8 +234,13 @@ def run_any(root: Path, timeout: int = 1800) -> TestRun:
     kind = detect(root)
     if kind == "python":
         return run_tests(root, timeout=timeout)
+    if kind == "xcode":
+        raise RuntimeError("an Xcode app project: run its tests in Xcode, or move the code to test into a Swift "
+                           "package (Package.swift), which MÜHENDİS can run with swift test")
     gradlew = "./gradlew" if (root / "gradlew").exists() else "gradle"
     cmds = {"maven": ["mvn", "-q", "-B", "test"], "gradle": [gradlew, "test", "--console=plain"],
+            "android": [gradlew, "testDebugUnitTest", "--console=plain"],
+            "swift": ["swift", "test", "--parallel", "--xunit-output", "report.xml"],
             "node": ["npx", "--yes", "jest", "--ci", "--reporters=default", "--reporters=jest-junit"],
             "go": ["sh", "-c", "go test -v ./... 2>&1 | go-junit-report > report.xml"]}
     cmd = cmds[kind]
@@ -235,9 +248,12 @@ def run_any(root: Path, timeout: int = 1800) -> TestRun:
         raise RuntimeError(f"{cmd[0]} is not installed")
     env = {**os.environ, "JEST_JUNIT_OUTPUT_DIR": str(root / "reports")}
     proc = subprocess.run(cmd, cwd=root, capture_output=True, text=True, timeout=timeout, env=env)
-    pats = {"maven": "target/surefire-reports/*.xml", "gradle": "build/test-results/test/*.xml",
-            "node": "reports/*.xml", "go": "report.xml"}
-    run = junit_dir(sorted(root.glob(pats[kind])))
+    pats = {"maven": ["target/surefire-reports/*.xml"],
+            "gradle": ["build/test-results/test/*.xml", "*/build/test-results/test/*.xml"],
+            "android": ["*/build/test-results/testDebugUnitTest/*.xml", "build/test-results/testDebugUnitTest/*.xml"],
+            "swift": ["report.xml", "report-swift-testing.xml"],
+            "node": ["reports/*.xml"], "go": ["report.xml"]}
+    run = junit_dir(sorted(f for pat in pats[kind] for f in root.glob(pat)))
     run.returncode = proc.returncode
     if not (run.passed or run.failed or run.errors):
         run.errors["<build>"] = (proc.stdout + proc.stderr)[-4000:]

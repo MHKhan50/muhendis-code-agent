@@ -134,7 +134,7 @@ def _more_parsers(sub) -> None:
                       ("scan", "security and lint findings; --github for pull-request annotations"),
                       ("coverage", "line coverage per file, lowest first"),
                       ("flaky", "run the tests several times and list tests that both pass and fail"),
-                      ("test", "run the tests for Python, Maven, Gradle (Java/Kotlin), Node (Jest) or Go"),
+                      ("test", "run the tests for Python, Maven, Gradle (Java/Kotlin), Android (Kotlin), Swift packages, Node (Jest) or Go"),
                       ("upgrades", "dependencies with newer releases (PyPI, npm, Maven Central)"),
                       ("ci", "tests + security (+ coverage) for a pipeline; exit 1 on failure")):
         s = sub.add_parser(name, help=hlp)
