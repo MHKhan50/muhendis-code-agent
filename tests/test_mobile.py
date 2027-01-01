@@ -53,3 +53,13 @@ def test_run_reads_results(tmp_path, monkeypatch, kind, setup, report):
     run = more.run_any(tmp_path)
     assert "QiblaTests::testBearing" in run.passed and "QiblaTests::testNorth" in run.failed
     assert ("testDebugUnitTest" in seen[0]) if kind == "android" else seen[0][:2] == ["swift", "test"]
+
+
+def test_scan_json(tmp_path, capsys):
+    import json
+
+    from muhendis.cli import main
+    (tmp_path / "db.py").write_text("def q(c, x):\n    c.execute(f\"select * from t where id={x}\")\n")
+    main(["scan", "--root", str(tmp_path), "--json"])
+    rows = json.loads(capsys.readouterr().out)
+    assert any(r["rule"] == "S-sql" and r["line"] == 2 for r in rows)

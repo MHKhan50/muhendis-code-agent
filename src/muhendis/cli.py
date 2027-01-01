@@ -141,6 +141,7 @@ def _more_parsers(sub) -> None:
         s.add_argument("--root", type=Path, default=Path("."))
         if name == "scan":
             s.add_argument("--github", action="store_true")
+            s.add_argument("--json", action="store_true", help="findings as JSON (for LogTriage --code-scan)")
         if name == "flaky":
             s.add_argument("--runs", type=int, default=5)
         if name == "ci":
@@ -182,6 +183,11 @@ def _more(a) -> int:
         print(f"{len(mods)} modules; written to {out}")
     elif a.cmd == "scan":
         found = more.scan(a.root)
+        if a.json:
+            import json
+            from dataclasses import asdict
+            print(json.dumps([asdict(f) for f in found], indent=1))
+            return 1 if any(f.severity == "high" for f in found) else 0
         print(more.annotations(found) if a.github else
               "\n".join(f"{f.file}:{f.line} [{f.severity} {f.rule}] {f.message}" for f in found) or "nothing found")
         return 1 if any(f.severity == "high" for f in found) else 0
